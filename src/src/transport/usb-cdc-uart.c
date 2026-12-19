@@ -305,6 +305,20 @@ void nrf5UartInit(void)
     ret = app_usbd_power_events_enable();
     assert(ret == NRF_SUCCESS);
 
+    // The power events only fire when VBUS appears. After a reset with the
+    // cable connected (after flashing, or the reset button), no event comes,
+    // so act on the current state instead.
+    if (nrf_power_usbregstatus_vbusdet_get())
+    {
+        sAppCdcAcm.specific.p_data->ctx.line_state = 0;
+        sUsbState.mConnected                       = true;
+
+        if (nrf_power_usbregstatus_outrdy_get())
+        {
+            sUsbState.mReadyToStart = true;
+        }
+    }
+
     OT_UNUSED_VARIABLE(ret);
 }
 
